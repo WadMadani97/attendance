@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حضور المحاضرات</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--ink:#12332e;--paper:#f5f6f2;--card:#fff;--line:#d9ddd5;--teal:#0f766e;--amber:#d28a14;--red:#b3261e;--green:#1b7a3d;--muted:#5c6b66}
+*{box-sizing:border-box}
+body{-webkit-tap-highlight-color:transparent;margin:0;font-family:'Cairo',Tahoma,Arial,sans-serif;background:var(--paper);color:var(--ink);padding-bottom:40px}
+header{background:var(--ink);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 16px 0}
+header h1{margin:0 0 14px;font-size:22px;font-weight:800}
+nav{display:flex;gap:4px}
+nav button{flex:1;border:0;background:transparent;color:#bcd0cb;font:600 15px 'Cairo',sans-serif;padding:11px 4px;border-radius:10px 10px 0 0;cursor:pointer}
+nav button.on{background:var(--paper);color:var(--ink)}
+main{max-width:720px;margin:0 auto;padding:16px}
+.tab{display:none}.tab.on{display:block}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+h2{font-size:17px;margin:0 0 10px}
+label{display:block;font-size:13px;color:var(--muted);margin:8px 0 4px}
+input,select{width:100%;font:400 16px 'Cairo',sans-serif;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+.row{display:flex;gap:8px;align-items:flex-end}.row>*{flex:1}
+button.b{font:600 15px 'Cairo',sans-serif;border:0;border-radius:8px;padding:10px 14px;background:var(--teal);color:#fff;cursor:pointer}
+button.b.alt{background:#e7ebe5;color:var(--ink)}
+button.b.red{background:var(--red)}
+button.b.wa{background:#1fa855}
+button.b.big{width:100%;padding:14px;font-size:17px;margin-top:10px}
+button.b:disabled{opacity:.5}
+.item{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border:0}
+.item .n{flex:1;min-width:0}.item .n small{display:block;color:var(--muted);font-size:12px}
+.num{width:28px;color:var(--muted);font-size:13px}
+#reader{width:100%;border-radius:10px;overflow:hidden;background:#000;min-height:0}
+#res{margin-top:10px;padding:14px;border-radius:10px;font-size:19px;font-weight:800;text-align:center;display:none}
+#res.ok{display:block;background:#e3f4e8;color:var(--green)}
+#res.dup{display:block;background:#fbf0d9;color:#8a5a00}
+#res.bad{display:block;background:#fbe3e1;color:var(--red)}
+.count{font-size:34px;font-weight:800;color:var(--teal);line-height:1}
+.meta{color:var(--muted);font-size:13px}
+.modal{position:fixed;inset:0;background:rgba(18,51,46,.75);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.modal.on{display:flex}
+.modal .in{background:#fff;border-radius:14px;padding:18px;text-align:center;max-width:340px;width:100%}
+.modal img{width:230px;height:230px;image-rendering:pixelated}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;display:none;z-index:20}
+#rep{position:fixed;left:-10000px;top:0;width:794px;height:1123px;background:#fff;color:#000;font-family:'Cairo',Tahoma,Arial,sans-serif}
+#rep .pg{width:794px;height:1123px;padding:40px;position:relative;overflow:hidden}
+#rep h1{font-size:26px;margin:0 0 6px}
+#rep table{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:12px;font-size:15px}
+#rep th,#rep td{border:1px solid #999;padding:0 8px;height:34px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rep th{background:#e8efec}
+#rep .ft{position:absolute;bottom:18px;left:0;right:0;text-align:center;font-size:12px;color:#555}
+#rep .cg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+#rep .cg div{border:1px solid #444;padding:8px;text-align:center;font-size:14px;height:250px;overflow:hidden}
+#rep .cg img{width:150px;height:150px}
+#cards{display:none}
+@media print{body.pc>*:not(#cards){display:none!important}
+#cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#cards div{border:1px solid #444;padding:8px;text-align:center;page-break-inside:avoid;font-size:14px}
+#cards img{width:100%}}
+</style>
+</head>
+<body>
+<header>
+<h1>حضور المحاضرات</h1>
+<nav>
+<button class="on" data-t="t-att">التحضير</button>
+<button data-t="t-st">الطلاب</button>
+<button data-t="t-rec">السجلات</button>
+</nav>
+</header>
+<main>
+
+<section class="tab on" id="t-att">
+<div class="box" id="startBox">
+<h2>محاضرة جديدة</h2>
+<label>الدفعة</label><select id="sessBatch"></select>
+<label>اسم المادة</label><input id="course" placeholder="مثال: هياكل بيانات">
+<label>عنوان المحاضرة</label><input id="lect" placeholder="مثال: المحاضرة 3 - القوائم المترابطة">
+<button class="b big" onclick="startSession()">بدء المحاضرة</button>
+</div>
+
+<div id="liveBox" style="display:none">
+<div class="box">
+<div class="row" style="align-items:center">
+<div><div class="meta" id="liveTitle"></div><div class="meta">الحاضرون</div></div>
+<div class="count" id="liveCount" style="text-align:left">0</div>
+</div>
+</div>
+<div class="box">
+<div id="reader"></div>
+<div id="res"></div>
+<button class="b big" id="camBtn" onclick="toggleCam()">تشغيل الكاميرا</button>
+<button class="b big alt" onclick="switchCam()">تبديل الكاميرا (<span id="camLbl">خلفية</span>)</button>
+<div class="row" style="margin-top:12px">
+<select id="manualSel"></select>
+<button class="b alt" style="flex:0 0 auto" onclick="manualAdd()">تسجيل يدوي</button>
+</div>
+</div>
+<div class="box"><h2>سجل الحضور</h2><div id="liveList"></div></div>
+<button class="b big red" onclick="finishSession()">تم انتهاء الحضور</button>
+</div>
+</section>
+
+<section class="tab" id="t-st">
+<div class="box">
+<h2>الدفعات</h2>
+<label>الدفعة الحالية (الإضافة والقائمة تخص هذه الدفعة فقط)</label>
+<select id="batchSel" onchange="setBatch(this.value)"></select>
+<div class="row" style="margin-top:8px"><input id="newBatch" placeholder="اسم دفعة جديدة، مثال: دفعة 2024"><button class="b" style="flex:0 0 auto" onclick="addBatch()">إضافة دفعة</button></div>
+<button class="b alt" style="margin-top:8px" onclick="delBatch()">حذف الدفعة الحالية</button>
+</div>
+<div class="box">
+<h2>إضافة طالب وتوليد باركود</h2>
+<label>اسم الطالب</label><input id="sname" placeholder="الاسم الكامل">
+<label>الرقم الجامعي (اختياري)</label><input id="snum" inputmode="numeric">
+<button class="b big" onclick="addStudent()">إضافة وتوليد الباركود</button>
+<label>أو أضف عدة طلاب: سطر لكل طالب، ويمكن كتابة رقم التسجيل بعد الاسم بفاصلة (اختياري)</label>
+<textarea id="bulk" rows="5" placeholder="محمد أحمد، 20231&#10;سارة علي، 20232&#10;عمر حسن" style="width:100%;font:400 16px Cairo,sans-serif;padding:10px;border:1px solid var(--line);border-radius:8px"></textarea>
+<button class="b big alt" onclick="addBulk()">إضافة القائمة</button>
+</div>
+<div class="box">
+<div class="row" style="align-items:center"><h2 style="margin:0">قائمة الطلاب (<span id="stCount">0</span>)</h2>
+<button class="b alt" style="flex:0 0 auto" onclick="printCards()">بطاقات الباركود PDF</button></div>
+<div id="stList"></div>
+</div>
+<div class="box"><h2>نسخة احتياطية</h2><div class="meta" style="margin-bottom:8px">البيانات محفوظة داخل هذا المتصفح فقط، احتفظ بنسخة دورية.</div>
+<div class="row"><button class="b" onclick="backup()">حفظ نسخة</button>
+<label style="margin:0;padding:10px 14px;border-radius:8px;background:#e7ebe5;font-weight:600;text-align:center;cursor:pointer;color:var(--ink)">استرجاع نسخة<input type="file" accept=".json,application/json" hidden onchange="restore(this)"></label></div></div>
+</section>
+
+<section class="tab" id="t-rec">
+<div class="box"><h2>المحاضرات المحفوظة</h2><div id="recList"></div></div>
+</section>
+
+</main>
+
+<div class="modal" id="modal"><div class="in">
+<img id="mImg" alt="باركود">
+<h2 id="mName" style="margin:10px 0 2px"></h2>
+<div class="meta" id="mId"></div>
+<button class="b big" onclick="saveCard()">حفظ البطاقة كصورة</button>
+<button class="b big alt" onclick="$('#modal').classList.remove('on')">إغلاق</button>
+</div></div>
+<div class="modal" id="qModal"><div class="in"><h2 id="qMsg"></h2><button class="b big" id="qYes">نعم</button><button class="b big alt" id="qNo">إلغاء</button></div></div>
+<div class="modal" id="shModal"><div class="in">
+<h2>الملف جاهز</h2><div class="meta" id="shName" style="word-break:break-all"></div>
+<button class="b big wa" id="shShare">مشاركة الملف</button>
+<button class="b big" id="shSave">حفظ الملف في الجهاز</button>
+<a id="shWa" target="_blank" rel="noopener" style="font:600 16px Cairo,sans-serif;padding:14px;color:#fff;border-radius:8px;background:#128c7e;text-align:center;display:block;text-decoration:none;margin-top:10px">فتح واتساب بملخص نصي</a>
+<button class="b big alt" onclick="$('#shModal').classList.remove('on')">إغلاق</button>
+</div></div>
+<div id="toast"></div>
+<div id="rep"></div>
+<div id="cards"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let DB={students:[],sessions:[],cur:null,batches:[],sel:''};
+try{const d=JSON.parse(localStorage.getItem('att_v1'));if(d)DB=Object.assign(DB,d)}catch(e){}
+function migrate(){
+  if(!Array.isArray(DB.batches))DB.batches=[];
+  if(!DB.batches.length)DB.batches.push({id:'b1',name:'الدفعة الأولى'});
+  const d0=DB.batches[0];
+  DB.students.forEach(x=>{if(!x.b)x.b=d0.id});
+  DB.sessions.forEach(x=>{if(!x.b){x.b=d0.id;x.bn=d0.name}});
+  if(DB.cur&&!DB.cur.b){DB.cur.b=d0.id;DB.cur.bn=d0.name}
+  if(!DB.batches.some(b=>b.id===DB.sel))DB.sel=d0.id;
+}
+migrate();
+const bName=id=>(DB.batches.find(b=>b.id===id)||{}).name||'';
+const batchStudents=b=>DB.students.filter(x=>x.b===b);
+function save(){try{localStorage.setItem('att_v1',JSON.stringify(DB))}catch(e){toast('تعذر الحفظ في المتصفح')}}
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2600)}
+function show(id){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id===id));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===id));if(id!=='t-att')stopCam()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
+
+/* ---------- الباركود ---------- */
+const payload=s=>'ATT2|'+s.id+'|'+btoa(String.fromCharCode(...new TextEncoder().encode(s.name)));
+function qrUrl(s,cell){const q=qrcode(0,'M');q.addData(payload(s));q.make();return q.createDataURL(cell||8,3)}
+function parsePayload(t){const p=String(t).split('|');try{if(p[0]==='ATT2'&&p.length===3)return{id:p[1],name:new TextDecoder().decode(Uint8Array.from(atob(p[2]),c=>c.charCodeAt(0)))};if(p[0]==='ATT1'&&p.length>=3)return{id:p[1],name:decodeURIComponent(p.slice(2).join('|'))}}catch(e){}return null}
+
+/* ---------- الطلاب ---------- */
+function addBatch(){
+  const n=$('#newBatch').value.trim();if(!n){toast('اكتب اسم الدفعة');return}
+  if(DB.batches.some(b=>b.name===n)){toast('هذه الدفعة موجودة');return}
+  const b={id:'b'+Date.now(),name:n};DB.batches.push(b);DB.sel=b.id;save();$('#newBatch').value='';renderStudents();
+}
+function setBatch(v){DB.sel=v;save();renderStudents()}
+async function delBatch(){
+  if(DB.batches.length<2){toast('لا يمكن حذف الدفعة الوحيدة');return}
+  if(DB.cur&&DB.cur.b===DB.sel){toast('أنهِ المحاضرة الجارية لهذه الدفعة أولًا');return}
+  if(!await ask('حذف الدفعة "'+bName(DB.sel)+'" مع '+batchStudents(DB.sel).length+' طالب؟ كشوف الحضور المحفوظة تبقى كما هي.'))return;
+  DB.students=DB.students.filter(x=>x.b!==DB.sel);DB.batches=DB.batches.filter(b=>b.id!==DB.sel);DB.sel=DB.batches[0].id;save();renderStudents();
+}
+function nextId(){let n=DB.students.length+1,id;do{id='S'+String(n++).padStart(3,'0')}while(DB.students.some(x=>x.id===id));return id}
+function addBulk(){
+  const lines=$('#bulk').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  if(!lines.length){toast('اكتب الأسماء أولًا');return}
+  let ok=0;const skip=[];
+  lines.forEach(l=>{
+    const p=l.split(/\t|،|,|;|\|/).map(x=>x.trim());
+    const name=p[0];if(!name)return;
+    let id=(p[1]||'').replace(/[|'"<>\s]/g,'');
+    if(!id)id=nextId();
+    if(DB.students.some(x=>x.id===id)){skip.push(id);return}
+    DB.students.push({id,name,b:DB.sel});ok++;
+  });
+  save();$('#bulk').value='';renderStudents();
+  toast('أُضيف '+ok+' طالب'+(skip.length?' | رقم مكرر تم تخطيه: '+skip.slice(0,3).join('، ')+(skip.length>3?'...':''):''));
+}
+function backup(){dl(new Blob([JSON.stringify(DB)],{type:'application/json'}),'attendance-backup-'+new Date().toISOString().slice(0,10)+'.json')}
+async function restore(inp){
+  const f=inp.files[0];if(!f)return;
+  if(!await ask('سيتم استبدال البيانات الحالية بالنسخة المختارة. متابعة؟')){inp.value='';return}
+  const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.students)||!Array.isArray(d.sessions))throw 0;DB={students:d.students,sessions:d.sessions,cur:d.cur||null,batches:d.batches||[],sel:''};migrate();save();renderStudents();renderLive();renderRecords();toast('تم استرجاع النسخة')}catch(e){toast('ملف النسخة غير صالح')}};
+  r.readAsText(f);inp.value='';
+}
+function addStudent(){
+  const name=$('#sname').value.trim();if(!name){toast('اكتب اسم الطالب');return}
+  let id=$('#snum').value.replace(/[|'"<>\s]/g,'');
+  if(!id)id=nextId();
+  if(DB.students.some(x=>x.id===id)){toast('هذا الرقم مسجل لطالب آخر');return}
+  const s={id,name,b:DB.sel};DB.students.push(s);save();
+  $('#sname').value='';$('#snum').value='';renderStudents();showCard(s);
+}
+function delStudent(id){DB.students=DB.students.filter(s=>s.id!==id);save();renderStudents()}
+function renderStudents(){
+  $('#batchSel').innerHTML=DB.batches.map(b=>`<option value="${esc(b.id)}"${b.id===DB.sel?' selected':''}>${esc(b.name)} (${batchStudents(b.id).length})</option>`).join('');
+  const list=batchStudents(DB.sel);
+  $('#stCount').textContent=list.length;
+  $('#stList').innerHTML=list.length?list.map((x,i)=>`<div class="item"><span class="num">${i+1}</span><div class="n">${esc(x.name)}<small>${esc(x.id)}</small></div><button class="b alt" onclick="showCard('${esc(x.id)}')">الباركود</button><button class="b alt" onclick="delStudent('${esc(x.id)}')">حذف</button></div>`).join(''):'<div class="meta">لا يوجد طلاب في هذه الدفعة بعد.</div>';
+  renderManual();
+  const sb=$('#sessBatch'),keep=sb.value||DB.sel;
+  sb.innerHTML=DB.batches.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
+  sb.value=DB.batches.some(b=>b.id===keep)?keep:DB.sel;
+}
+function renderManual(){
+  const b=DB.cur?DB.cur.b:'';
+  $('#manualSel').innerHTML='<option value="">اختر طالبًا للتسجيل اليدوي</option>'+batchStudents(b).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+}
+let shown=null;
+function showCard(s){if(typeof s==='string')s=DB.students.find(x=>x.id===s);if(!s)return;shown=s;$('#mImg').src=qrUrl(s,8);$('#mName').textContent=s.name;$('#mId').textContent=s.id;$('#modal').classList.add('on')}
+function saveCard(){
+  const s=shown,img=new Image();
+  img.onload=async()=>{try{await document.fonts.load('800 38px Cairo')}catch(e){}
+    const c=document.createElement('canvas');c.width=600;c.height=720;const g=c.getContext('2d');
+    g.fillStyle='#fff';g.fillRect(0,0,600,720);g.imageSmoothingEnabled=false;g.drawImage(img,50,40,500,500);
+    g.fillStyle='#12332e';g.textAlign='center';g.direction='rtl';
+    g.font='800 38px Cairo,Tahoma,Arial';g.fillText(s.name,300,610,540);
+    g.font='400 26px Cairo,Tahoma,Arial';g.fillStyle='#5c6b66';g.fillText(s.id,300,660);
+    c.toBlob(b=>dl(b,'barcode-'+s.id+'.png'));
+  };img.src=qrUrl(s,10);
+}
+const isNative=()=>{const C=window.Capacitor;return !!(C&&C.isNativePlatform&&C.isNativePlatform())};
+async function nativeSave(blob,name){
+  const P=window.Capacitor.Plugins||{};
+  if(!P.Filesystem||!P.Share){toast('إضافات Filesystem و Share غير مثبتة في التطبيق');return}
+  const data=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.readAsDataURL(blob)});
+  const w=await P.Filesystem.writeFile({path:name,data,directory:'CACHE'});
+  await P.Share.share({title:name,url:w.uri,dialogTitle:'حفظ أو مشاركة'});
+}
+async function dl(blob,name){
+  if(isNative()){try{await nativeSave(blob,name)}catch(e){if(!/cancel/i.test(String(e&&e.message)))toast('تعذر حفظ الملف')}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+function ask(msg){return new Promise(r=>{$('#qMsg').textContent=msg;$('#qModal').classList.add('on');
+  $('#qYes').onclick=()=>{$('#qModal').classList.remove('on');r(true)};
+  $('#qNo').onclick=()=>{$('#qModal').classList.remove('on');r(false)}})}
+async function printCards(){
+  const list=batchStudents(DB.sel);if(!list.length){toast('أضف طلابًا لهذه الدفعة أولًا');return}
+  toast('جارٍ تجهيز البطاقات...');
+  try{
+    const pdf=new window.jspdf.jsPDF('p','mm','a4'),box=$('#rep'),ch=[];
+    for(let i=0;i<list.length;i+=12)ch.push(list.slice(i,i+12));
+    try{await document.fonts.ready}catch(e){}
+    for(let i=0;i<ch.length;i++){
+      box.innerHTML='<div class="pg"><div class="cg">'+ch[i].map(x=>`<div><img src="${qrUrl(x,6)}"><br><b>${esc(x.name)}</b><br>${esc(x.id)}</div>`).join('')+'</div></div>';
+      await new Promise(r=>setTimeout(r,150));
+      const cv=await html2canvas(box,{scale:2,backgroundColor:'#fff'});
+      if(i)pdf.addPage();pdf.addImage(cv.toDataURL('image/jpeg',.92),'JPEG',0,0,210,297);
+    }
+    dl(pdf.output('blob'),'barcode-cards-'+bName(DB.sel)+'.pdf');
+  }catch(e){toast('تعذر إنشاء ملف البطاقات')}
+}
+
+/* ---------- التحضير ---------- */
+let scanner=null,camOn=false,lastTxt='',lastT=0;
+function startSession(){
+  const course=$('#course').value.trim(),lect=$('#lect').value.trim(),b=$('#sessBatch').value;
+  if(!course){toast('اكتب اسم المادة');return}
+  DB.cur={id:Date.now(),course,lect,b,bn:bName(b),date:new Date().toISOString(),records:[]};save();renderLive();renderManual();startCam();
+}
+function renderLive(){
+  const c=DB.cur;
+  $('#startBox').style.display=c?'none':'block';$('#liveBox').style.display=c?'block':'none';
+  if(!c)return;
+  $('#liveTitle').textContent=c.course+(c.lect?' - '+c.lect:'')+' | '+(c.bn||'');
+  $('#liveCount').textContent=c.records.length;
+  $('#liveList').innerHTML=c.records.length?c.records.map((r,i)=>`<div class="item"><span class="num">${i+1}</span><div class="n">${esc(r.name)}<small>${esc(r.id)}</small></div><span class="meta">${esc(r.t)}</span><button class="b alt" onclick="delRec(${i})">حذف</button></div>`).reverse().join(''):'<div class="meta">لم يُسجَّل أي حضور بعد.</div>';
+}
+function delRec(i){if(DB.cur){DB.cur.records.splice(i,1);save();renderLive()}}
+function nowT(){return new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})}
+function mark(id,name){
+  const c=DB.cur;if(!c)return;
+  const st=DB.students.find(x=>x.id===id);
+  if(!st){res('bad','باركود غير مسجَّل في النظام');return}
+  if(st.b!==c.b){res('bad',st.name+' - من دفعة أخرى ('+bName(st.b)+')');return}
+  name=st.name;
+  if(c.records.some(r=>r.id===id)){res('dup',name+' - مسجَّل مسبقًا');return}
+  c.records.push({id,name,t:nowT()});save();renderLive();res('ok','تم تسجيل الحضور: '+name);
+  try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}
+}
+let AC=null;
+function beep(ok){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=ok?880:330;g.gain.value=.15;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+(ok?.12:.25))}catch(e){}}
+function res(type,msg){const r=$('#res');r.className=type;r.textContent=msg;beep(type==='ok')}
+function onScan(text){
+  const now=Date.now();if(text===lastTxt&&now-lastT<3000)return;lastTxt=text;lastT=now;
+  const p=parsePayload(text);
+  if(!p){res('bad','باركود غير صالح لهذا النظام');return}
+  mark(p.id,p.name);
+}
+let facing='environment';
+async function switchCam(){
+  facing=facing==='environment'?'user':'environment';
+  $('#camLbl').textContent=facing==='environment'?'خلفية':'أمامية';
+  if(camOn){await stopCam();await startCam()}
+}
+async function toggleCam(){camOn?stopCam():startCam()}
+async function startCam(){
+  try{
+    scanner=new Html5Qrcode('reader',{verbose:false,formatsToSupport:[Html5QrcodeSupportedFormats.QR_CODE],experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
+    await scanner.start({facingMode:facing},{fps:15,qrbox:{width:240,height:240},disableFlip:facing==='environment'},onScan,()=>{});
+    camOn=true;$('#camBtn').textContent='إيقاف الكاميرا';
+  }catch(e){
+    scanner=null;res('bad','تعذر تشغيل الكاميرا. اسمح للمتصفح باستخدامها وافتح الصفحة عبر رابط https.');
+  }
+}
+async function stopCam(){
+  if(scanner){try{await scanner.stop();scanner.clear()}catch(e){}scanner=null}
+  camOn=false;const b=$('#camBtn');if(b)b.textContent='تشغيل الكاميرا';
+}
+function manualAdd(){
+  const id=$('#manualSel').value;if(!id)return;
+  const s=DB.students.find(x=>x.id===id);if(s)mark(s.id,s.name);
+}
+async function finishSession(){
+  const c=DB.cur;if(!c)return;
+  if(!c.records.length&&!await ask('لا يوجد أي حضور مسجل. حفظ المحاضرة فارغة؟'))return;
+  await stopCam();c.roster=batchStudents(c.b).map(x=>({id:x.id,name:x.name}));DB.sessions.unshift(c);DB.cur=null;save();
+  $('#res').className='';renderLive();renderRecords();show('t-rec');toast('تم حفظ المحاضرة');
+}
+
+/* ---------- السجلات و PDF ---------- */
+const fmtDate=iso=>new Date(iso).toLocaleDateString('ar-EG',{year:'numeric',month:'long',day:'numeric'});
+function renderRecords(){
+  $('#recList').innerHTML=DB.sessions.length?DB.sessions.map((s,i)=>`<div class="item" style="flex-wrap:wrap"><div class="n"><b>${esc(s.course)}</b>${s.lect?' - '+esc(s.lect):''}<small>${s.bn?esc(s.bn)+' - ':''}${fmtDate(s.date)} - ${s.records.length}${s.roster&&s.roster.length?' من '+s.roster.length:''} حاضر</small></div>
+  <div style="display:flex;gap:6px;width:100%;margin-top:6px"><button class="b" onclick="exportPdf(${i})">حفظ PDF</button><button class="b wa" onclick="sharePdf(${i})">واتساب</button><button class="b alt" onclick="printSession(${i})">طباعة</button><button class="b alt" onclick="delSession(${i})">حذف</button></div></div>`).join(''):'<div class="meta">لا توجد محاضرات محفوظة. اضغط "تم انتهاء الحضور" لحفظ أول محاضرة.</div>';
+}
+async function delSession(i){if(await ask('حذف هذه المحاضرة نهائيًا؟')){DB.sessions.splice(i,1);save();renderRecords()}}
+function textSummary(s){
+  return 'كشف حضور - '+s.course+(s.bn?' - '+s.bn:'')+(s.lect?' ('+s.lect+')':'')+'\n'+fmtDate(s.date)+'\nعدد الحاضرين: '+s.records.length+'\n\n'+s.records.map((r,i)=>(i+1)+'. '+r.name).join('\n');
+}
+const fileName=s=>'attendance-'+(s.bn?s.bn.replace(/[^\w\u0600-\u06FF-]+/g,'-')+'-':'')+s.course.replace(/[\\/:*?"<>|\s]+/g,'-')+'-'+new Date(s.date).toISOString().slice(0,10)+'.pdf';
+function pagesOf(arr,first,rest){const out=[];let i=0,cap=first;while(i<arr.length||!out.length){out.push(arr.slice(i,i+cap));i+=cap;cap=rest}return out}
+function tbl(head,rows){return '<table><tr>'+head.map(h=>`<th style="width:${h[1]}">${h[0]}</th>`).join('')+'</tr>'+rows.join('')+'</table>'}
+async function makePdf(s){
+  const roster=s.roster||[],present=new Set(s.records.map(r=>r.id));
+  const absent=roster.filter(x=>!present.has(x.id));
+  const info=`<h1>كشف حضور المحاضرة</h1><div><b>المادة:</b> ${esc(s.course)}${s.lect?' | <b>المحاضرة:</b> '+esc(s.lect):''}${s.bn?' | <b>الدفعة:</b> '+esc(s.bn):''}</div><div><b>التاريخ:</b> ${fmtDate(s.date)} | <b>الحاضرون:</b> ${s.records.length}${roster.length?' من '+roster.length:''}</div>`;
+  const pg=[];let n=0,m=0;
+  pagesOf(s.records,24,28).forEach((rows,pi)=>pg.push((pi?'':info)+tbl([['م','50px'],['اسم الطالب',''],['الرقم الجامعي','150px'],['الوقت','90px']],rows.length?rows.map(r=>`<tr><td>${++n}</td><td>${esc(r.name)}</td><td>${esc(r.id)}</td><td>${esc(r.t)}</td></tr>`):['<tr><td colspan="4">لا يوجد حضور</td></tr>'])));
+  if(absent.length)pagesOf(absent,24,28).forEach((rows,pi)=>pg.push((pi?'':'<h1>الغائبون ('+absent.length+')</h1><div>'+esc(s.course)+' | '+fmtDate(s.date)+'</div>')+tbl([['م','50px'],['اسم الطالب',''],['الرقم الجامعي','150px']],rows.map(r=>`<tr><td>${++m}</td><td>${esc(r.name)}</td><td>${esc(r.id)}</td></tr>`))));
+  try{await document.fonts.ready}catch(e){}
+  const pdf=new window.jspdf.jsPDF('p','mm','a4'),box=$('#rep');
+  for(let i=0;i<pg.length;i++){
+    box.innerHTML=`<div class="pg">${pg[i]}<div class="ft">صفحة ${i+1} من ${pg.length}</div></div>`;
+    const cv=await html2canvas(box,{scale:2,backgroundColor:'#fff'});
+    if(i)pdf.addPage();
+    pdf.addImage(cv.toDataURL('image/jpeg',.92),'JPEG',0,0,210,297);
+  }
+  return pdf;
+}
+async function exportPdf(i){
+  toast('جارٍ إنشاء الملف...');
+  try{const s=DB.sessions[i];const pdf=await makePdf(s);dl(pdf.output('blob'),fileName(s));toast('تم حفظ ملف PDF')}
+  catch(e){toast('تعذر إنشاء PDF. تأكد من اتصال الإنترنت')}
+}
+function printHtml(s){
+  const roster=s.roster||[],present=new Set(s.records.map(r=>r.id)),absent=roster.filter(x=>!present.has(x.id));
+  const tb=(h,rows)=>'<table><thead><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table>';
+  return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كشف حضور</title><style>@page{size:A4;margin:14mm}body{font-family:Cairo,Tahoma,Arial,sans-serif;color:#000;margin:0}h1{font-size:22px;margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:12px 0}th,td{border:1px solid #777;padding:5px 8px;text-align:right;font-size:14px}th{background:#e8efec}tr{page-break-inside:avoid}thead{display:table-header-group}</style></head><body>'
+  +'<h1>كشف حضور المحاضرة</h1><div><b>المادة:</b> '+esc(s.course)+(s.lect?' | <b>المحاضرة:</b> '+esc(s.lect):'')+(s.bn?' | <b>الدفعة:</b> '+esc(s.bn):'')+'</div><div><b>التاريخ:</b> '+fmtDate(s.date)+' | <b>الحاضرون:</b> '+s.records.length+(roster.length?' من '+roster.length:'')+'</div>'
+  +tb(['م','اسم الطالب','الرقم الجامعي','الوقت'],s.records.length?s.records.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name)}</td><td>${esc(r.id)}</td><td>${esc(r.t)}</td></tr>`).join(''):'<tr><td colspan="4">لا يوجد حضور</td></tr>')
+  +(absent.length?'<h1 style="margin-top:18px">الغائبون ('+absent.length+')</h1>'+tb(['م','اسم الطالب','الرقم الجامعي'],absent.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name)}</td><td>${esc(r.id)}</td></tr>`).join('')):'')
+  +'</body></html>';
+}
+async function printSession(i){
+  const s=DB.sessions[i],html=printHtml(s);
+  try{
+    const cp=window.cordova&&window.cordova.plugins&&window.cordova.plugins.printer;
+    if(cp){cp.print(html,{name:fileName(s)});return}
+    if(isNative()){
+      toast('جارٍ تجهيز الملف...');
+      const pdf=await makePdf(s);await dl(pdf.output('blob'),fileName(s));
+      toast('اختر من القائمة تطبيق الطباعة، أو افتح الملف بعارض PDF ثم اطبعه');return;
+    }
+    const f=document.createElement('iframe');
+    f.style.cssText='position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0';
+    document.body.appendChild(f);
+    const d=f.contentWindow.document;d.open();d.write(html);d.close();
+    setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast('تعذرت الطباعة من هذا المتصفح. استخدم حفظ PDF')}setTimeout(()=>f.remove(),60000)},500);
+  }catch(e){toast('تعذرت الطباعة. استخدم حفظ PDF ثم اطبعه')}
+}
+let pend=null;
+async function sharePdf(i){
+  const s=DB.sessions[i];toast('جارٍ تجهيز الملف...');
+  try{
+    const pdf=await makePdf(s),blob=pdf.output('blob'),name=fileName(s);
+    pend={file:new File([blob],name,{type:'application/pdf'}),blob,name,s};
+    $('#shName').textContent=name;
+    $('#shShare').style.display=(isNative()||(navigator.canShare&&navigator.canShare({files:[pend.file]})))?'block':'none';
+    $('#shWa').style.display=isNative()?'none':'block';
+    $('#shWa').href='https://wa.me/?text='+encodeURIComponent(textSummary(s).slice(0,1800));
+    $('#shModal').classList.add('on');
+  }catch(e){toast('تعذر إنشاء PDF. تأكد من اتصال الإنترنت')}
+}
+$('#shShare').onclick=async()=>{try{if(isNative()){await nativeSave(pend.blob,pend.name);return}await navigator.share({files:[pend.file],title:'كشف حضور - '+pend.s.course})}catch(e){if(e.name!=='AbortError')toast('تعذرت المشاركة، احفظ الملف وأرفقه يدويًا')}};
+$('#shSave').onclick=()=>dl(pend.blob,pend.name);
+[['sname',addStudent],['snum',addStudent],['course',startSession],['lect',startSession]].forEach(([id,f])=>$('#'+id).addEventListener('keydown',e=>{if(e.key==='Enter')f()}));
+
+renderStudents();renderLive();renderRecords();
+</script>
+</body>
+</html>
