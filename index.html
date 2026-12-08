@@ -34,9 +34,12 @@ button.b:disabled{opacity:.5}
 .item{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
 .item:last-child{border:0}
 .item .n{flex:1;min-width:0}.item .n small{display:block;color:var(--muted);font-size:12px}
+button.b.sm{padding:6px 10px;font-size:13px;flex:0 0 auto}
+.modal .in.wide{max-width:440px;max-height:88vh;overflow:auto;text-align:right}
+#mList{display:none}
 .num{width:28px;color:var(--muted);font-size:13px}
-#reader{width:100%;border-radius:10px;overflow:hidden;background:#000;min-height:0}
-#res{margin-top:10px;padding:14px;border-radius:10px;font-size:19px;font-weight:800;text-align:center;display:none}
+#reader{width:100%;max-width:min(240px,27vh);margin:0 auto;border-radius:10px;overflow:hidden;background:#000;min-height:0}
+#res{margin-bottom:8px;padding:8px;border-radius:10px;font-size:17px;font-weight:800;text-align:center;display:none}
 #res.ok{display:block;background:#e3f4e8;color:var(--green)}
 #res.dup{display:block;background:#fbf0d9;color:#8a5a00}
 #res.bad{display:block;background:#fbe3e1;color:var(--red)}
@@ -78,28 +81,33 @@ button.b:disabled{opacity:.5}
 <section class="tab on" id="t-att">
 <div class="box" id="startBox">
 <h2>محاضرة جديدة</h2>
-<label>الدفعة</label><select id="sessBatch"></select>
-<label>اسم المادة</label><input id="course" placeholder="مثال: هياكل بيانات">
+<label>الدفعة</label><select id="sessBatch" onchange="renderCourses()"></select>
+<div class="meta" id="sessInfo" style="margin-top:4px"></div>
+<label>المادة (الكورس)</label>
+<div class="row"><select id="sessCourse"></select></div>
+<div class="row" style="margin-top:8px"><button class="b alt" onclick="editCourse()">تعديل المادة</button><button class="b red" onclick="delCourse()">حذف المادة</button></div>
+<div class="row" style="margin-top:8px"><input id="newCourse" placeholder="اسم مادة جديدة، مثال: هياكل بيانات"><button class="b" style="flex:0 0 auto" onclick="addCourse()">إضافة مادة</button></div>
 <label>عنوان المحاضرة</label><input id="lect" placeholder="مثال: المحاضرة 3 - القوائم المترابطة">
 <button class="b big" onclick="startSession()">بدء المحاضرة</button>
 </div>
 
 <div id="liveBox" style="display:none">
-<div class="box">
-<div class="row" style="align-items:center">
-<div><div class="meta" id="liveTitle"></div><div class="meta">الحاضرون</div></div>
-<div class="count" id="liveCount" style="text-align:left">0</div>
+<div class="box" id="camBox" style="padding:10px">
+<div class="row" style="align-items:center;margin-bottom:8px">
+<div class="meta" id="liveTitle"></div>
+<div style="flex:0 0 auto;text-align:center"><div class="count" id="liveCount">0</div><div class="meta">حاضر</div></div>
 </div>
-</div>
-<div class="box">
-<div id="reader"></div>
 <div id="res"></div>
-<button class="b big" id="camBtn" onclick="toggleCam()">تشغيل الكاميرا</button>
-<button class="b big alt" onclick="switchCam()">تبديل الكاميرا (<span id="camLbl">خلفية</span>)</button>
-<div class="row" style="margin-top:12px">
-<select id="manualSel"></select>
-<button class="b alt" style="flex:0 0 auto" onclick="manualAdd()">تسجيل يدوي</button>
+<div id="reader"></div>
+<div class="row" style="margin-top:8px">
+<button class="b" id="camBtn" onclick="toggleCam()">تشغيل الكاميرا</button>
+<button class="b alt" onclick="switchCam()">تبديل (<span id="camLbl">خلفية</span>)</button>
 </div>
+<div class="row" style="margin-top:8px">
+<input id="mSearch" type="search" placeholder="ابحث باسم الطالب أو رقمه" oninput="renderManual()" onfocus="setTimeout(()=>this.scrollIntoView({block:'start',behavior:'smooth'}),300)">
+<button class="b alt" style="flex:0 0 auto" onclick="toggleAll()">بحث</button>
+</div>
+<div id="mList"></div>
 </div>
 <div class="box"><h2>سجل الحضور</h2><div id="liveList"></div></div>
 <button class="b big red" onclick="finishSession()">تم انتهاء الحضور</button>
@@ -112,7 +120,7 @@ button.b:disabled{opacity:.5}
 <label>الدفعة الحالية (الإضافة والقائمة تخص هذه الدفعة فقط)</label>
 <select id="batchSel" onchange="setBatch(this.value)"></select>
 <div class="row" style="margin-top:8px"><input id="newBatch" placeholder="اسم دفعة جديدة، مثال: دفعة 2024"><button class="b" style="flex:0 0 auto" onclick="addBatch()">إضافة دفعة</button></div>
-<button class="b alt" style="margin-top:8px" onclick="delBatch()">حذف الدفعة الحالية</button>
+<div class="row" style="margin-top:8px"><button class="b alt" onclick="editBatch()">تعديل اسم الدفعة</button><button class="b red" onclick="delBatch()">حذف الدفعة الحالية</button></div>
 </div>
 <div class="box">
 <h2>إضافة طالب وتوليد باركود</h2>
@@ -134,7 +142,8 @@ button.b:disabled{opacity:.5}
 </section>
 
 <section class="tab" id="t-rec">
-<div class="box"><h2>المحاضرات المحفوظة</h2><div id="recList"></div></div>
+<div class="box"><h2>المحاضرات المحفوظة</h2>
+<div class="row" style="margin-bottom:8px"><select id="fBatch" onchange="$('#fCourse').value='';renderRecords()"></select><select id="fCourse" onchange="renderRecords()"></select></div><div id="recList"></div></div>
 </section>
 
 </main>
@@ -146,6 +155,14 @@ button.b:disabled{opacity:.5}
 <button class="b big" onclick="saveCard()">حفظ البطاقة كصورة</button>
 <button class="b big alt" onclick="$('#modal').classList.remove('on')">إغلاق</button>
 </div></div>
+<div class="modal" id="eModal"><div class="in wide">
+<h2>تعديل حضور المحاضرة</h2><div class="meta" id="eTitle"></div>
+<input id="eSearch" type="search" placeholder="ابحث باسم الطالب أو رقمه" oninput="renderEdit()" style="margin-top:8px">
+<div id="eList"></div>
+<button class="b big" onclick="$('#eModal').classList.remove('on')">تم</button>
+</div></div>
+<div class="modal" id="nModal"><div class="in"><h2 id="nTitle"></h2><input id="nInput">
+<button class="b big" id="nYes">حفظ التعديل</button><button class="b big alt" id="nNo">إلغاء</button></div></div>
 <div class="modal" id="qModal"><div class="in"><h2 id="qMsg"></h2><button class="b big" id="qYes">نعم</button><button class="b big alt" id="qNo">إلغاء</button></div></div>
 <div class="modal" id="shModal"><div class="in">
 <h2>الملف جاهز</h2><div class="meta" id="shName" style="word-break:break-all"></div>
@@ -171,6 +188,8 @@ function migrate(){
   DB.sessions.forEach(x=>{if(!x.b){x.b=d0.id;x.bn=d0.name}});
   if(DB.cur&&!DB.cur.b){DB.cur.b=d0.id;DB.cur.bn=d0.name}
   if(!DB.batches.some(b=>b.id===DB.sel))DB.sel=d0.id;
+  const all=DB.sessions.concat(DB.cur?[DB.cur]:[]);
+  DB.batches.forEach(b=>{if(!Array.isArray(b.courses))b.courses=[...new Set(all.filter(s=>s.b===b.id&&s.course).map(s=>s.course))]});
 }
 migrate();
 const bName=id=>(DB.batches.find(b=>b.id===id)||{}).name||'';
@@ -185,20 +204,98 @@ const payload=s=>'ATT2|'+s.id+'|'+btoa(String.fromCharCode(...new TextEncoder().
 function qrUrl(s,cell){const q=qrcode(0,'M');q.addData(payload(s));q.make();return q.createDataURL(cell||8,3)}
 function parsePayload(t){const p=String(t).split('|');try{if(p[0]==='ATT2'&&p.length===3)return{id:p[1],name:new TextDecoder().decode(Uint8Array.from(atob(p[2]),c=>c.charCodeAt(0)))};if(p[0]==='ATT1'&&p.length>=3)return{id:p[1],name:decodeURIComponent(p.slice(2).join('|'))}}catch(e){}return null}
 
+/* ---------- المواد ---------- */
+const curBatch=()=>DB.batches.find(b=>b.id===$('#sessBatch').value);
+function renderCourses(pick){
+  const b=curBatch(),sel=$('#sessCourse'),keep=typeof pick==='string'?pick:sel.value,list=b?b.courses:[];
+  sel.innerHTML=list.length?list.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join(''):'<option value="">لا توجد مواد، أضف مادة</option>';
+  if(list.includes(keep))sel.value=keep;
+  $('#sessInfo').textContent=b?'طلاب الدفعة: '+batchStudents(b.id).length+' | المواد: '+list.length:'';
+}
+function addCourse(){
+  const b=curBatch(),n=$('#newCourse').value.trim();if(!b)return;
+  if(!n){toast('اكتب اسم المادة');return}
+  if(b.courses.includes(n)){toast('هذه المادة موجودة في الدفعة');return}
+  b.courses.push(n);save();$('#newCourse').value='';renderCourses(n);toast('أُضيفت المادة');
+}
+async function delCourse(){
+  const b=curBatch(),n=$('#sessCourse').value;if(!b||!n){toast('لا توجد مادة للحذف');return}
+  if(!await confirmDel('حذف المادة "'+n+'" من '+b.name+'؟ الطلاب وكشوف الحضور المحفوظة تبقى كما هي.'))return;
+  b.courses=b.courses.filter(c=>c!==n);save();renderCourses();toast('تم حذف المادة');
+}
+
+/* ---------- التعديل ---------- */
+function askText(title,value){return new Promise(r=>{const i=$('#nInput'),m=$('#nModal');$('#nTitle').textContent=title;i.value=value;m.classList.add('on');i.focus();
+  const done=v=>{m.classList.remove('on');r(v)};
+  $('#nYes').onclick=()=>{const v=i.value.trim();if(!v){toast('الاسم فارغ');return}done(v)};
+  $('#nNo').onclick=()=>done(null);
+  i.onkeydown=e=>{if(e.key==='Enter')$('#nYes').click()}})}
+const allSessions=()=>DB.sessions.concat(DB.cur?[DB.cur]:[]);
+function refresh(){save();renderStudents();renderLive();renderRecords()}
+async function editBatch(){
+  const b=DB.batches.find(x=>x.id===DB.sel),n=await askText('تعديل اسم الدفعة',b.name);if(!n||n===b.name)return;
+  if(DB.batches.some(x=>x.name===n)){toast('هذا الاسم مستخدم لدفعة أخرى');return}
+  b.name=n;allSessions().forEach(s=>{if(s.b===b.id)s.bn=n});refresh();toast('تم التعديل');
+}
+async function editCourse(){
+  const b=curBatch(),old=$('#sessCourse').value;if(!b||!old){toast('لا توجد مادة للتعديل');return}
+  const n=await askText('تعديل اسم المادة',old);if(!n||n===old)return;
+  if(b.courses.includes(n)){toast('هذه المادة موجودة في الدفعة');return}
+  b.courses=b.courses.map(c=>c===old?n:c);allSessions().forEach(s=>{if(s.b===b.id&&s.course===old)s.course=n});
+  refresh();renderCourses(n);toast('تم التعديل');
+}
+async function editStudent(id){
+  const st=DB.students.find(x=>x.id===id);if(!st)return;
+  const n=await askText('تعديل اسم الطالب',st.name);if(!n||n===st.name)return;
+  st.name=n;allSessions().forEach(s=>(s.records||[]).concat(s.roster||[]).forEach(r=>{if(r.id===id)r.name=n}));
+  refresh();toast('تم التعديل');
+}
+
+/* ---------- تعديل حضور محاضرة محفوظة ---------- */
+let editing=null;
+const norm=t=>String(t).toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
+const match=(x,q)=>norm(x.name).includes(q)||norm(x.id).includes(q);
+function editSession(i){
+  editing=DB.sessions[i];if(!editing)return;
+  $('#eTitle').textContent=editing.course+(editing.lect?' - '+editing.lect:'')+' | '+fmtDate(editing.date);
+  $('#eSearch').value='';renderEdit();$('#eModal').classList.add('on');
+}
+function sessionPeople(s){
+  const m=new Map();
+  s.records.concat(s.roster||[],batchStudents(s.b)).forEach(x=>{if(!m.has(x.id))m.set(x.id,{id:x.id,name:x.name})});
+  return [...m.values()].sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+}
+function renderEdit(){
+  const s=editing,q=norm($('#eSearch').value),here=new Set(s.records.map(r=>r.id));
+  const list=sessionPeople(s).filter(x=>match(x,q));
+  $('#eList').innerHTML=list.length?list.map(x=>`<div class="item"><div class="n">${esc(x.name)}<small>${esc(x.id)} - ${here.has(x.id)?'حاضر':'غائب'}</small></div>${here.has(x.id)?`<button class="b red sm" onclick="editRemove('${esc(x.id)}')">حذف الحضور</button>`:`<button class="b sm" onclick="editAdd('${esc(x.id)}')">إضافة</button>`}</div>`).join(''):'<div class="meta">لا توجد نتائج.</div>';
+}
+function editAdd(id){
+  const s=editing,x=sessionPeople(s).find(p=>p.id===id);if(!x||s.records.some(r=>r.id===id))return;
+  s.records.push({id,name:x.name,t:'يدوي'});
+  if(s.roster&&!s.roster.some(r=>r.id===id))s.roster.push({id,name:x.name});
+  save();renderEdit();renderRecords();toast('تمت إضافة '+x.name);
+}
+async function editRemove(id){
+  const s=editing,x=s.records.find(r=>r.id===id);if(!x)return;
+  if(!await confirmDel('حذف حضور "'+x.name+'" من هذه المحاضرة؟'))return;
+  s.records=s.records.filter(r=>r!==x);save();renderEdit();renderRecords();
+}
+
 /* ---------- الطلاب ---------- */
 function addBatch(){
   const n=$('#newBatch').value.trim();if(!n){toast('اكتب اسم الدفعة');return}
   if(DB.batches.some(b=>b.name===n)){toast('هذه الدفعة موجودة');return}
-  const b={id:'b'+Date.now(),name:n};DB.batches.push(b);DB.sel=b.id;save();$('#newBatch').value='';renderStudents();
+  const b={id:'b'+Date.now(),name:n,courses:[]};DB.batches.push(b);DB.sel=b.id;save();$('#newBatch').value='';renderStudents();
 }
 function setBatch(v){DB.sel=v;save();renderStudents()}
 async function delBatch(){
   if(DB.batches.length<2){toast('لا يمكن حذف الدفعة الوحيدة');return}
   if(DB.cur&&DB.cur.b===DB.sel){toast('أنهِ المحاضرة الجارية لهذه الدفعة أولًا');return}
-  if(!await ask('حذف الدفعة "'+bName(DB.sel)+'" مع '+batchStudents(DB.sel).length+' طالب؟ كشوف الحضور المحفوظة تبقى كما هي.'))return;
+  if(!await confirmDel('حذف الدفعة "'+bName(DB.sel)+'" مع '+batchStudents(DB.sel).length+' طالب؟ كشوف الحضور المحفوظة تبقى كما هي.'))return;
   DB.students=DB.students.filter(x=>x.b!==DB.sel);DB.batches=DB.batches.filter(b=>b.id!==DB.sel);DB.sel=DB.batches[0].id;save();renderStudents();
 }
-function nextId(){let n=DB.students.length+1,id;do{id='S'+String(n++).padStart(3,'0')}while(DB.students.some(x=>x.id===id));return id}
+function nextId(){let n=DB.students.length+1,id;const used=new Set(DB.students.concat(...DB.sessions.map(s=>s.records.concat(s.roster||[]))).map(x=>x.id));do{id='S'+String(n++).padStart(3,'0')}while(used.has(id));return id}
 function addBulk(){
   const lines=$('#bulk').value.split('\n').map(x=>x.trim()).filter(Boolean);
   if(!lines.length){toast('اكتب الأسماء أولًا');return}
@@ -230,21 +327,32 @@ function addStudent(){
   const s={id,name,b:DB.sel};DB.students.push(s);save();
   $('#sname').value='';$('#snum').value='';renderStudents();showCard(s);
 }
-function delStudent(id){DB.students=DB.students.filter(s=>s.id!==id);save();renderStudents()}
+async function delStudent(id){
+  const s=DB.students.find(x=>x.id===id);if(!s)return;
+  if(!await confirmDel('حذف الطالب "'+s.name+'"؟'))return;
+  DB.students=DB.students.filter(x=>x.id!==id);save();renderStudents();toast('تم حذف الطالب');
+}
 function renderStudents(){
   $('#batchSel').innerHTML=DB.batches.map(b=>`<option value="${esc(b.id)}"${b.id===DB.sel?' selected':''}>${esc(b.name)} (${batchStudents(b.id).length})</option>`).join('');
   const list=batchStudents(DB.sel);
   $('#stCount').textContent=list.length;
-  $('#stList').innerHTML=list.length?list.map((x,i)=>`<div class="item"><span class="num">${i+1}</span><div class="n">${esc(x.name)}<small>${esc(x.id)}</small></div><button class="b alt" onclick="showCard('${esc(x.id)}')">الباركود</button><button class="b alt" onclick="delStudent('${esc(x.id)}')">حذف</button></div>`).join(''):'<div class="meta">لا يوجد طلاب في هذه الدفعة بعد.</div>';
+  $('#stList').innerHTML=list.length?list.map((x,i)=>`<div class="item" style="flex-wrap:wrap"><span class="num">${i+1}</span><div class="n">${esc(x.name)}<small>${esc(x.id)}</small></div><div style="display:flex;gap:6px"><button class="b alt sm" onclick="showCard('${esc(x.id)}')">الباركود</button><button class="b alt sm" onclick="editStudent('${esc(x.id)}')">تعديل</button><button class="b red sm" onclick="delStudent('${esc(x.id)}')">حذف</button></div></div>`).join(''):'<div class="meta">لا يوجد طلاب في هذه الدفعة بعد.</div>';
   renderManual();
   const sb=$('#sessBatch'),keep=sb.value||DB.sel;
   sb.innerHTML=DB.batches.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
   sb.value=DB.batches.some(b=>b.id===keep)?keep:DB.sel;
+  renderCourses();
 }
+let showAll=false;
 function renderManual(){
-  const b=DB.cur?DB.cur.b:'';
-  $('#manualSel').innerHTML='<option value="">اختر طالبًا للتسجيل اليدوي</option>'+batchStudents(b).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+  const box=$('#mList'),q=norm($('#mSearch').value);
+  if(!DB.cur||(!q&&!showAll)){box.style.display='none';box.innerHTML='';return}
+  const here=new Set(DB.cur.records.map(r=>r.id));
+  const list=batchStudents(DB.cur.b).filter(x=>match(x,q)&&(q||!here.has(x.id)));
+  box.style.display='block';
+  box.innerHTML=list.length?list.map(x=>`<div class="item"><div class="n">${esc(x.name)}<small>${esc(x.id)}</small></div>${here.has(x.id)?'<span class="meta">حاضر ✓</span>':`<button class="b sm" onclick="manualAdd('${esc(x.id)}')">تسجيل</button>`}</div>`).join(''):'<div class="meta">لا توجد نتائج.</div>';
 }
+function toggleAll(){showAll=!showAll;renderManual()}
 let shown=null;
 function showCard(s){if(typeof s==='string')s=DB.students.find(x=>x.id===s);if(!s)return;shown=s;$('#mImg').src=qrUrl(s,8);$('#mName').textContent=s.name;$('#mId').textContent=s.id;$('#modal').classList.add('on')}
 function saveCard(){
@@ -270,7 +378,12 @@ async function dl(blob,name){
   if(isNative()){try{await nativeSave(blob,name)}catch(e){if(!/cancel/i.test(String(e&&e.message)))toast('تعذر حفظ الملف')}return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
-function ask(msg){return new Promise(r=>{$('#qMsg').textContent=msg;$('#qModal').classList.add('on');
+async function confirmDel(msg){
+  return await ask(msg,'حذف',true) && await ask('تأكيد أخير: هل أنت متأكد؟ لا يمكن التراجع عن الحذف.','نعم، احذف نهائيًا',true,700);
+}
+function ask(msg,yes,danger,wait){return new Promise(r=>{$('#qMsg').textContent=msg;$('#qModal').classList.add('on');
+  const y=$('#qYes');y.textContent=yes||'نعم';y.classList.toggle('red',!!danger);
+  y.disabled=!!wait;if(wait)setTimeout(()=>y.disabled=false,wait);
   $('#qYes').onclick=()=>{$('#qModal').classList.remove('on');r(true)};
   $('#qNo').onclick=()=>{$('#qModal').classList.remove('on');r(false)}})}
 async function printCards(){
@@ -293,9 +406,10 @@ async function printCards(){
 /* ---------- التحضير ---------- */
 let scanner=null,camOn=false,lastTxt='',lastT=0;
 function startSession(){
-  const course=$('#course').value.trim(),lect=$('#lect').value.trim(),b=$('#sessBatch').value;
-  if(!course){toast('اكتب اسم المادة');return}
-  DB.cur={id:Date.now(),course,lect,b,bn:bName(b),date:new Date().toISOString(),records:[]};save();renderLive();renderManual();startCam();
+  if($('#newCourse').value.trim()){const n=$('#newCourse').value.trim(),x=curBatch();if(x&&x.courses.includes(n)){$('#sessCourse').value=n;$('#newCourse').value=''}else addCourse()}
+  const course=$('#sessCourse').value,lect=$('#lect').value.trim(),b=$('#sessBatch').value;
+  if(!course){toast('أضف مادة لهذه الدفعة أولًا');return}
+  DB.cur={id:Date.now(),course,lect,b,bn:bName(b),date:new Date().toISOString(),records:[]};$('#res').className='';save();renderLive();renderManual();toTop();startCam();
 }
 function renderLive(){
   const c=DB.cur;
@@ -303,9 +417,13 @@ function renderLive(){
   if(!c)return;
   $('#liveTitle').textContent=c.course+(c.lect?' - '+c.lect:'')+' | '+(c.bn||'');
   $('#liveCount').textContent=c.records.length;
-  $('#liveList').innerHTML=c.records.length?c.records.map((r,i)=>`<div class="item"><span class="num">${i+1}</span><div class="n">${esc(r.name)}<small>${esc(r.id)}</small></div><span class="meta">${esc(r.t)}</span><button class="b alt" onclick="delRec(${i})">حذف</button></div>`).reverse().join(''):'<div class="meta">لم يُسجَّل أي حضور بعد.</div>';
+  $('#liveList').innerHTML=c.records.length?c.records.map((r,i)=>`<div class="item"><span class="num">${i+1}</span><div class="n">${esc(r.name)}<small>${esc(r.id)}</small></div><span class="meta">${esc(r.t)}</span><button class="b red" onclick="delRec(${i})">حذف</button></div>`).reverse().join(''):'<div class="meta">لم يُسجَّل أي حضور بعد.</div>';
 }
-function delRec(i){if(DB.cur){DB.cur.records.splice(i,1);save();renderLive()}}
+async function delRec(i){
+  const c=DB.cur,r=c&&c.records[i];if(!r)return;
+  if(!await confirmDel('حذف حضور "'+r.name+'" من هذه المحاضرة؟'))return;
+  c.records=c.records.filter(x=>x!==r);save();renderLive();
+}
 function nowT(){return new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})}
 function mark(id,name){
   const c=DB.cur;if(!c)return;
@@ -314,7 +432,7 @@ function mark(id,name){
   if(st.b!==c.b){res('bad',st.name+' - من دفعة أخرى ('+bName(st.b)+')');return}
   name=st.name;
   if(c.records.some(r=>r.id===id)){res('dup',name+' - مسجَّل مسبقًا');return}
-  c.records.push({id,name,t:nowT()});save();renderLive();res('ok','تم تسجيل الحضور: '+name);
+  c.records.push({id,name,t:nowT()});save();renderLive();renderManual();res('ok','تم تسجيل الحضور: '+name);
   try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}
 }
 let AC=null;
@@ -336,7 +454,7 @@ async function toggleCam(){camOn?stopCam():startCam()}
 async function startCam(){
   try{
     scanner=new Html5Qrcode('reader',{verbose:false,formatsToSupport:[Html5QrcodeSupportedFormats.QR_CODE],experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
-    await scanner.start({facingMode:facing},{fps:15,qrbox:{width:240,height:240},disableFlip:facing==='environment'},onScan,()=>{});
+    await scanner.start({facingMode:facing},{fps:15,qrbox:(w,v)=>{const s=Math.max(50,Math.floor(Math.min(w,v)*.85));return{width:s,height:s}},disableFlip:facing==='environment'},onScan,()=>{});
     camOn=true;$('#camBtn').textContent='إيقاف الكاميرا';
   }catch(e){
     scanner=null;res('bad','تعذر تشغيل الكاميرا. اسمح للمتصفح باستخدامها وافتح الصفحة عبر رابط https.');
@@ -346,24 +464,37 @@ async function stopCam(){
   if(scanner){try{await scanner.stop();scanner.clear()}catch(e){}scanner=null}
   camOn=false;const b=$('#camBtn');if(b)b.textContent='تشغيل الكاميرا';
 }
-function manualAdd(){
-  const id=$('#manualSel').value;if(!id)return;
-  const s=DB.students.find(x=>x.id===id);if(s)mark(s.id,s.name);
+function manualAdd(id){
+  const s=DB.students.find(x=>x.id===id);if(!s)return;
+  showAll=false;$('#mSearch').value='';$('#mSearch').blur();mark(s.id,s.name);renderManual();toTop();
 }
+const toTop=()=>$('#camBox').scrollIntoView({block:'start'});
 async function finishSession(){
   const c=DB.cur;if(!c)return;
   if(!c.records.length&&!await ask('لا يوجد أي حضور مسجل. حفظ المحاضرة فارغة؟'))return;
-  await stopCam();c.roster=batchStudents(c.b).map(x=>({id:x.id,name:x.name}));DB.sessions.unshift(c);DB.cur=null;save();
+  await stopCam();c.roster=batchStudents(c.b).map(x=>({id:x.id,name:x.name}));DB.sessions.unshift(c);DB.cur=null;save();showAll=false;$('#mSearch').value='';
   $('#res').className='';renderLive();renderRecords();show('t-rec');toast('تم حفظ المحاضرة');
 }
 
 /* ---------- السجلات و PDF ---------- */
 const fmtDate=iso=>new Date(iso).toLocaleDateString('ar-EG',{year:'numeric',month:'long',day:'numeric'});
 function renderRecords(){
-  $('#recList').innerHTML=DB.sessions.length?DB.sessions.map((s,i)=>`<div class="item" style="flex-wrap:wrap"><div class="n"><b>${esc(s.course)}</b>${s.lect?' - '+esc(s.lect):''}<small>${s.bn?esc(s.bn)+' - ':''}${fmtDate(s.date)} - ${s.records.length}${s.roster&&s.roster.length?' من '+s.roster.length:''} حاضر</small></div>
-  <div style="display:flex;gap:6px;width:100%;margin-top:6px"><button class="b" onclick="exportPdf(${i})">حفظ PDF</button><button class="b wa" onclick="sharePdf(${i})">واتساب</button><button class="b alt" onclick="printSession(${i})">طباعة</button><button class="b alt" onclick="delSession(${i})">حذف</button></div></div>`).join(''):'<div class="meta">لا توجد محاضرات محفوظة. اضغط "تم انتهاء الحضور" لحفظ أول محاضرة.</div>';
+  const fb=$('#fBatch'),fc=$('#fCourse'),vb=fb.value,vc=fc.value;
+  const bs=new Map(DB.sessions.map(s=>[s.b,bName(s.b)||s.bn||'']));
+  fb.innerHTML='<option value="">كل الدفعات</option>'+[...bs].map(([id,n])=>`<option value="${esc(id)}">${esc(n)}</option>`).join('');
+  fb.value=bs.has(vb)?vb:'';
+  const cs=[...new Set(DB.sessions.filter(s=>!fb.value||s.b===fb.value).map(s=>s.course))];
+  fc.innerHTML='<option value="">كل المواد</option>'+cs.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  fc.value=cs.includes(vc)?vc:'';
+  const rows=DB.sessions.map((s,i)=>[s,i]).filter(([s])=>(!fb.value||s.b===fb.value)&&(!fc.value||s.course===fc.value));
+  $('#recList').innerHTML=rows.length?rows.map(([s,i])=>`<div class="item" style="flex-wrap:wrap"><div class="n"><b>${esc(s.course)}</b>${s.lect?' - '+esc(s.lect):''}<small>${s.bn?esc(s.bn)+' - ':''}${fmtDate(s.date)} - ${s.records.length}${s.roster&&s.roster.length?' من '+s.roster.length:''} حاضر</small></div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;width:100%;margin-top:6px"><button class="b" onclick="exportPdf(${i})">حفظ PDF</button><button class="b wa" onclick="sharePdf(${i})">واتساب</button><button class="b alt" onclick="editSession(${i})">تعديل الحضور</button><button class="b alt" onclick="printSession(${i})">طباعة</button><button class="b red" onclick="delSession(${i})">حذف</button></div></div>`).join(''):'<div class="meta">لا توجد محاضرات محفوظة. اضغط "تم انتهاء الحضور" لحفظ أول محاضرة.</div>';
 }
-async function delSession(i){if(await ask('حذف هذه المحاضرة نهائيًا؟')){DB.sessions.splice(i,1);save();renderRecords()}}
+async function delSession(i){
+  const s=DB.sessions[i];if(!s)return;
+  if(!await confirmDel('حذف كشف "'+s.course+'" بتاريخ '+fmtDate(s.date)+'؟'))return;
+  DB.sessions=DB.sessions.filter(x=>x!==s);save();renderRecords();toast('تم حذف الكشف');
+}
 function textSummary(s){
   return 'كشف حضور - '+s.course+(s.bn?' - '+s.bn:'')+(s.lect?' ('+s.lect+')':'')+'\n'+fmtDate(s.date)+'\nعدد الحاضرين: '+s.records.length+'\n\n'+s.records.map((r,i)=>(i+1)+'. '+r.name).join('\n');
 }
@@ -433,7 +564,7 @@ async function sharePdf(i){
 }
 $('#shShare').onclick=async()=>{try{if(isNative()){await nativeSave(pend.blob,pend.name);return}await navigator.share({files:[pend.file],title:'كشف حضور - '+pend.s.course})}catch(e){if(e.name!=='AbortError')toast('تعذرت المشاركة، احفظ الملف وأرفقه يدويًا')}};
 $('#shSave').onclick=()=>dl(pend.blob,pend.name);
-[['sname',addStudent],['snum',addStudent],['course',startSession],['lect',startSession]].forEach(([id,f])=>$('#'+id).addEventListener('keydown',e=>{if(e.key==='Enter')f()}));
+[['sname',addStudent],['snum',addStudent],['newCourse',addCourse],['mSearch',()=>{const b=$('#mList').querySelectorAll('button');if(b.length===1)b[0].click()}],['lect',startSession]].forEach(([id,f])=>$('#'+id).addEventListener('keydown',e=>{if(e.key==='Enter')f()}));
 
 renderStudents();renderLive();renderRecords();
 </script>
