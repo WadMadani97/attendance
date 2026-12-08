@@ -15,6 +15,8 @@
 body{-webkit-tap-highlight-color:transparent;margin:0;font-family:'Cairo',Tahoma,Arial,sans-serif;background:var(--paper);color:var(--ink);padding-bottom:40px}
 header{background:var(--ink);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 16px 0}
 header h1{margin:0 0 14px;font-size:22px;font-weight:800}
+.hrow{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}.hrow h1{margin:0}
+.hbtn{border:1px solid #5b7a73;background:transparent;color:#fff;font:600 14px 'Cairo',sans-serif;padding:7px 14px;border-radius:20px;cursor:pointer}
 nav{display:flex;gap:4px}
 nav button{flex:1;border:0;background:transparent;color:#bcd0cb;font:600 15px 'Cairo',sans-serif;padding:11px 4px;border-radius:10px 10px 0 0;cursor:pointer}
 nav button.on{background:var(--paper);color:var(--ink)}
@@ -85,7 +87,7 @@ button.b.sm{padding:6px 10px;font-size:13px;flex:0 0 auto}
 </head>
 <body>
 <header>
-<h1>حضور المحاضرات</h1>
+<div class="hrow"><h1>حضور المحاضرات</h1><button class="hbtn" onclick="fullRefresh()">↻ تحديث شامل</button></div>
 <nav>
 <button class="on" data-t="t-att">التحضير</button>
 <button data-t="t-st">الطلاب</button>
@@ -155,6 +157,7 @@ button.b.sm{padding:6px 10px;font-size:13px;flex:0 0 auto}
 <div class="box">
 <div class="row" style="align-items:center"><h2 style="margin:0">قائمة الطلاب (<span id="stCount">0</span>)</h2>
 <button class="b card" style="flex:0 0 auto" onclick="printCards()">بطاقات الباركود PDF</button></div>
+<div class="row" style="margin-top:10px"><input id="stSearch" type="search" placeholder="ابحث باسم الطالب أو رقمه" oninput="renderStList()"><button class="b find sm" id="stAllBtn" onclick="toggleStAll()">عرض الكل</button></div>
 <div id="stList"></div>
 </div>
 <div class="box"><h2>نسخة احتياطية</h2><div class="meta" style="margin-bottom:8px">البيانات محفوظة داخل هذا المتصفح فقط، احتفظ بنسخة دورية.</div>
@@ -285,6 +288,12 @@ function askText(title,value){return new Promise(r=>{const i=$('#nInput'),m=$('#
   i.onkeydown=e=>{if(e.key==='Enter')$('#nYes').click()}})}
 const allSessions=()=>DB.sessions.concat(DB.cur?[DB.cur]:[]);
 function refresh(){save();renderStudents();renderLive();renderRecords()}
+function fullRefresh(){
+  try{save()}catch(e){}
+  try{stopCam()}catch(e){}
+  toast('جارٍ التحديث الشامل...');
+  setTimeout(()=>location.reload(),250);
+}
 async function editBatch(){
   const b=DB.batches.find(x=>x.id===DB.sel),n=await askText('تعديل اسم الدفعة',b.name);if(!n||n===b.name)return;
   if(DB.batches.some(x=>x.name===n)){toast('هذا الاسم مستخدم لدفعة أخرى');return}
@@ -418,13 +427,23 @@ async function delStudent(id){
 function renderStudents(){
   $('#batchSel').innerHTML=DB.batches.map(b=>`<option value="${esc(b.id)}"${b.id===DB.sel?' selected':''}>${esc(b.name)} (${batchStudents(b.id).length})</option>`).join('');
   const list=batchStudents(DB.sel);
-  $('#stCount').textContent=list.length;
-  $('#stList').innerHTML=list.length?list.map((x,i)=>`<div class="item" style="flex-wrap:wrap"><span class="num">${i+1}</span><div class="n">${esc(x.name)}<small>${esc(x.id)}</small></div><div style="display:flex;gap:6px"><button class="b card sm" onclick="showCard('${esc(x.id)}')">الباركود</button><button class="b edit sm" onclick="editStudent('${esc(x.id)}')">تعديل</button><button class="b red sm" onclick="delStudent('${esc(x.id)}')">حذف</button></div></div>`).join(''):'<div class="meta">لا يوجد طلاب في هذه الدفعة بعد.</div>';
+  renderStList();
   renderManual();
   const sb=$('#sessBatch'),keep=sb.value||DB.sel;
   sb.innerHTML=DB.batches.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
   sb.value=DB.batches.some(b=>b.id===keep)?keep:DB.sel;
   renderCourses();
+}
+let stAll=false;
+function toggleStAll(){stAll=!stAll;renderStList()}
+function renderStList(){
+  const list=batchStudents(DB.sel),q=norm($('#stSearch').value),box=$('#stList');
+  $('#stCount').textContent=list.length;
+  $('#stAllBtn').textContent=stAll?'إخفاء الكل':'عرض الكل';
+  if(!list.length){box.innerHTML='<div class="meta" style="margin-top:8px">لا يوجد طلاب في هذه الدفعة بعد.</div>';return}
+  if(!q&&!stAll){box.innerHTML='<div class="meta" style="margin-top:8px">ابحث بالاسم أو الرقم، أو اضغط "عرض الكل" لإظهار القائمة.</div>';return}
+  const res=list.map((x,i)=>({x,i})).filter(o=>!q||match(o.x,q));
+  box.innerHTML=res.length?(q?'<div class="meta" style="margin-top:8px">'+res.length+' نتيجة</div>':'')+res.map(o=>`<div class="item" style="flex-wrap:wrap"><span class="num">${o.i+1}</span><div class="n">${esc(o.x.name)}<small>${esc(o.x.id)}</small></div><div style="display:flex;gap:6px"><button class="b card sm" onclick="showCard('${esc(o.x.id)}')">الباركود</button><button class="b edit sm" onclick="editStudent('${esc(o.x.id)}')">تعديل</button><button class="b red sm" onclick="delStudent('${esc(o.x.id)}')">حذف</button></div></div>`).join(''):'<div class="meta" style="margin-top:8px">لا توجد نتائج.</div>';
 }
 let showAll=false;
 function renderManual(){
