@@ -13,7 +13,9 @@
 :root{--ink:#12332e;--paper:#f5f6f2;--card:#fff;--line:#d9ddd5;--teal:#0f766e;--amber:#d28a14;--red:#b3261e;--green:#1b7a3d;--muted:#5c6b66}
 *{box-sizing:border-box}
 body{-webkit-tap-highlight-color:transparent;margin:0;font-family:'Cairo',Tahoma,Arial,sans-serif;background:var(--paper);color:var(--ink);padding-bottom:40px}
-header{background:var(--ink);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 16px 0}
+header{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 16px 0}
+input,select,textarea{scroll-margin-top:150px}
+#bulk{min-height:44px;max-height:40vh;resize:none;overflow-y:auto}
 header h1{margin:0 0 14px;font-size:22px;font-weight:800}
 .hrow{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}.hrow h1{margin:0}
 .hbtn{border:1px solid #5b7a73;background:transparent;color:#fff;font:600 14px 'Cairo',sans-serif;padding:7px 14px;border-radius:20px;cursor:pointer}
@@ -151,7 +153,7 @@ button.b.sm{padding:6px 10px;font-size:13px;flex:0 0 auto}
 <label>الرقم الجامعي (اختياري)</label><input id="snum" inputmode="numeric">
 <button class="b big" onclick="addStudent()">إضافة وتوليد الباركود</button>
 <label>أو أضف عدة طلاب: سطر لكل طالب، ويمكن كتابة رقم التسجيل بعد الاسم بفاصلة (اختياري)</label>
-<textarea id="bulk" rows="5" placeholder="محمد أحمد، 20231&#10;سارة علي، 20232&#10;عمر حسن" style="width:100%;font:400 16px Cairo,sans-serif;padding:10px;border:1px solid var(--line);border-radius:8px"></textarea>
+<textarea id="bulk" rows="1" oninput="growBulk()" placeholder="محمد أحمد، 20231 (سطر لكل طالب)" style="width:100%;font:400 16px Cairo,sans-serif;padding:10px;border:1px solid var(--line);border-radius:8px"></textarea>
 <button class="b list" onclick="addBulk()">إضافة القائمة</button>
 </div>
 <div class="box">
@@ -399,7 +401,7 @@ function addBulk(){
     if(DB.students.some(x=>x.id===id)){skip.push(id);return}
     DB.students.push({id,name,b:DB.sel});ok++;
   });
-  save();$('#bulk').value='';renderStudents();
+  save();$('#bulk').value='';growBulk();renderStudents();
   toast('أُضيف '+ok+' طالب'+(same?' | أسماء موجودة تم تخطيها: '+same:'')+(skip.length?' | رقم مكرر تم تخطيه: '+skip.slice(0,3).join('، ')+(skip.length>3?'...':''):''));
 }
 function backup(){dl(new Blob([JSON.stringify(DB)],{type:'application/json'}),'attendance-backup-'+new Date().toISOString().slice(0,10)+'.json')}
@@ -434,6 +436,7 @@ function renderStudents(){
   sb.value=DB.batches.some(b=>b.id===keep)?keep:DB.sel;
   renderCourses();
 }
+function growBulk(){const t=$('#bulk');t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,window.innerHeight*0.4)+'px'}
 let stAll=false;
 function toggleStAll(){stAll=!stAll;renderStList()}
 function renderStList(){
