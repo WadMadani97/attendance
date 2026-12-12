@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>لوحة المالك - أكواد التفعيل</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:'Cairo',Tahoma,Arial,sans-serif;background:#f5f6f2;color:#12332e;padding:16px}
+.w{max-width:560px;margin:0 auto}.box{background:#fff;border:1px solid #d9ddd5;border-radius:12px;padding:14px;margin-bottom:14px}
+h1{font-size:20px;margin:0 0 12px}h2{font-size:16px;margin:0 0 10px}label{display:block;font-size:13px;color:#5c6b66;margin:8px 0 4px}
+input{width:100%;font:16px inherit;padding:10px;border:1px solid #d9ddd5;border-radius:8px}
+button{font:600 14px inherit;border:0;border-radius:8px;padding:9px 12px;background:#0f766e;color:#fff;cursor:pointer}
+button.big{width:100%;margin-top:10px;padding:12px;font-size:15px}button.alt{background:#e7ebe5;color:#12332e}button.wa{background:#1fa855}button.red{background:#b3261e}
+.code{font:800 24px monospace;direction:ltr;text-align:center;letter-spacing:3px;background:#e3f4e8;color:#1b7a3d;border-radius:10px;padding:14px;margin-top:10px}
+.it{padding:10px 0;border-bottom:1px solid #d9ddd5;font-size:14px}.it code{font:700 15px monospace;direction:ltr;display:block;text-align:right}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.st{font-size:12px;padding:2px 8px;border-radius:10px;display:inline-block}
+.st.f{background:#e3f4e8;color:#1b7a3d}.st.u{background:#fbf0d9;color:#8a5a00}.st.r{background:#fbe3e1;color:#b3261e}
+#err{color:#b3261e;font-size:14px;min-height:20px;margin-top:6px}
+</style>
+</head>
+<body><div class="w">
+<h1>لوحة المالك - أكواد التفعيل</h1>
+<div class="box" id="login">
+<label>البريد الإلكتروني</label><input id="em" type="email" style="direction:ltr">
+<label>كلمة المرور</label><input id="pw" type="password" style="direction:ltr">
+<button class="big" onclick="login()">دخول</button><div id="err"></div>
+</div>
+<div id="panel" style="display:none">
+<div class="box">
+<h2>إصدار كود جديد</h2>
+<label>اسم الشخص أو ملاحظة (اختياري)</label><input id="note">
+<button class="big" onclick="gen()">توليد كود</button>
+<div id="newBox" style="display:none"><div class="code" id="newCode"></div>
+<div class="btns"><button class="alt" onclick="cp(cur)">نسخ</button><button class="wa" onclick="wa(cur)">إرسال بواتساب</button></div></div>
+</div>
+<div class="box"><h2>الأكواد المصدرة</h2><div id="log"></div></div>
+<button class="alt big" onclick="logout()">تسجيل الخروج</button>
+</div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* ===== الصق هنا نفس إعدادات Firebase (firebaseConfig) ===== */
+const FIREBASE_CONFIG={apiKey:'AIzaSyCd9bXF9Mo811ozHnH0VbzRNXw1byUllUY',authDomain:'attendance-activation97.firebaseapp.com',projectId:'attendance-activation97',appId:'1:933780284968:web:b57e1474ace7c01c7e371d'};
+/* ========================================================= */
+const $=x=>document.querySelector(x);
+const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let app,auth,db,unsub=null,cur='';
+try{app=firebase.initializeApp(FIREBASE_CONFIG,'admin');auth=app.auth();db=app.firestore()}catch(e){$('#err').textContent='ضع إعدادات Firebase في أعلى الملف'}
+if(auth)auth.onAuthStateChanged(u=>{
+  const ok=u&&!u.isAnonymous;
+  $('#login').style.display=ok?'none':'block';$('#panel').style.display=ok?'block':'none';
+  if(unsub){unsub();unsub=null}
+  if(ok)unsub=db.collection('codes').orderBy('createdAt','desc').limit(200).onSnapshot(draw,e=>{$('#log').textContent='ليس لديك صلاحية، أو القواعد غير مضبوطة'});
+});
+function login(){$('#err').textContent='';auth.signInWithEmailAndPassword($('#em').value.trim(),$('#pw').value).catch(()=>{$('#err').textContent='بيانات الدخول غير صحيحة'})}
+function logout(){auth.signOut()}
+function gen(){
+  const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=crypto.getRandomValues(new Uint8Array(12));
+  const raw=Array.from(r,v=>A[v%32]).join(''),code=raw.match(/.{4}/g).join('-');
+  db.collection('codes').doc(code).set({code,note:$('#note').value.trim(),createdAt:firebase.firestore.FieldValue.serverTimestamp(),claimUid:null,claimedAt:null,revoked:false})
+   .then(()=>{cur=code;$('#newCode').textContent=code;$('#newBox').style.display='block';$('#note').value=''})
+   .catch(()=>alert('تعذر إنشاء الكود. تأكد من القواعد وحساب المالك'));
+}
+function cp(c){try{navigator.clipboard.writeText(c)}catch(e){}}
+function wa(c){window.open('https://wa.me/?text='+encodeURIComponent('كود تفعيل تطبيق حضور المحاضرات (يعمل على جهاز واحد فقط): '+c),'_blank')}
+function upd(c,o){db.collection('codes').doc(c).update(o)}
+function del(c){if(confirm('حذف هذا الكود نهائيًا؟'))db.collection('codes').doc(c).delete()}
+function draw(snap){
+  $('#log').innerHTML=snap.empty?'<div style="color:#5c6b66">لا توجد أكواد بعد.</div>':snap.docs.map(d=>{
+    const x=d.data(),c=d.id;
+    const st=x.revoked?'<span class="st r">ملغى</span>':x.claimUid?'<span class="st u">مفعّل على جهاز'+(x.claimedAt?' - '+x.claimedAt.toDate().toLocaleDateString('ar-EG'):'')+'</span>':'<span class="st f">غير مستخدم</span>';
+    return `<div class="it"><code>${esc(c)}</code>${esc(x.note)||'بدون اسم'} ${st}<div class="btns">
+    ${!x.claimUid&&!x.revoked?`<button class="alt" onclick="cp('${c}')">نسخ</button><button class="wa" onclick="wa('${c}')">واتساب</button>`:''}
+    ${x.claimUid?`<button class="alt" onclick="upd('${c}',{claimUid:null,claimedAt:null})">إعادة تعيين الجهاز</button>`:''}
+    <button class="alt" onclick="upd('${c}',{revoked:${!x.revoked}})">${x.revoked?'إلغاء الإلغاء':'إلغاء الكود'}</button>
+    <button class="red" onclick="del('${c}')">حذف</button></div></div>`}).join('');
+}
+</script></body></html>

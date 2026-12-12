@@ -85,9 +85,21 @@ button.b.sm{padding:6px 10px;font-size:13px;flex:0 0 auto}
 #cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 #cards div{border:1px solid #444;padding:8px;text-align:center;page-break-inside:avoid;font-size:14px}
 #cards img{width:100%}}
+#lock{position:fixed;inset:0;z-index:100;background:var(--ink);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+#lock .lk{background:#fff;border-radius:14px;padding:20px;max-width:380px;width:100%}
+#lock .did{font:800 26px monospace;direction:ltr;text-align:center;letter-spacing:3px;background:#f0f3ef;border-radius:10px;padding:12px;margin:10px 0}
 </style>
 </head>
 <body>
+<div id="lock"><div class="lk">
+<h2 style="margin:0 0 8px">تفعيل التطبيق</h2>
+<div class="meta">هذا التطبيق خاص ولا يعمل إلا بكود تفعيل من المالك. كل كود يعمل على جهاز واحد فقط.</div>
+<label>كود التفعيل</label>
+<input id="lkCode" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" style="direction:ltr;text-align:center;letter-spacing:2px">
+<div id="lkErr" style="color:#b3261e;min-height:22px;margin-top:6px;font-size:14px"></div>
+<button class="b big" id="lkBtn" onclick="lkGo()">تفعيل</button>
+</div></div>
+
 <header>
 <div class="hrow"><h1>حضور المحاضرات</h1><button class="hbtn" onclick="fullRefresh()">↻ تحديث شامل</button></div>
 <nav>
@@ -689,6 +701,74 @@ $('#shSave').onclick=()=>dl(pend.blob,pend.name);
 [['sname',addStudent],['snum',addStudent],['newCourse',addCourse],['mSearch',()=>{const b=$('#mList').querySelectorAll('button');if(b.length===1)b[0].click()}],['lect',startSession]].forEach(([id,f])=>$('#'+id).addEventListener('keydown',e=>{if(e.key==='Enter')f()}));
 
 renderStudents();renderLive();renderRecords();fillRecorder();
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+/* ===== الصق هنا إعدادات Firebase (firebaseConfig) ===== */
+const FIREBASE_CONFIG={apiKey:'AIzaSyCd9bXF9Mo811ozHnH0VbzRNXw1byUllUY',authDomain:'attendance-activation97.firebaseapp.com',projectId:'attendance-activation97',appId:'1:933780284968:web:b57e1474ace7c01c7e371d'};
+/* ====================================================== */
+const GRACE_DAYS=7;
+const q=x=>document.querySelector(x);
+const nz=x=>String(x).toUpperCase().replace(/[^A-Z0-9]/g,'');
+const fmt=x=>x.match(/.{1,4}/g).join('-');
+const unlock=()=>{q('#lock').style.display='none'};
+const lockUi=()=>{q('#lock').style.display='flex'};
+const err=m=>{q('#lkErr').textContent=m||''};
+const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
+let appReady=false;
+function init(){
+  if(!window.firebase||/PASTE/.test(FIREBASE_CONFIG.apiKey))throw new Error('config');
+  if(!appReady){firebase.initializeApp(FIREBASE_CONFIG);appReady=true}
+}
+function user(){
+  init();
+  return new Promise((res,rej)=>{const a=firebase.auth();const un=a.onAuthStateChanged(u=>{un();if(u)res(u);else a.signInAnonymously().then(c=>res(c.user),rej)},rej)});
+}
+async function verify(code){
+  const u=await user();
+  const snap=await firebase.firestore().collection('codes').doc(code).get();
+  if(!snap.exists)return 'bad';
+  const d=snap.data();
+  if(d.revoked)return 'revoked';
+  if(d.claimUid===u.uid)return 'ok';
+  return d.claimUid?'used':'free';
+}
+async function claim(code){
+  const u=await user();
+  await firebase.firestore().collection('codes').doc(code).update({claimUid:u.uid,claimedAt:firebase.firestore.FieldValue.serverTimestamp()});
+}
+const MSG={bad:'الكود غير صحيح',revoked:'هذا الكود ملغى',used:'هذا الكود مستخدم على جهاز آخر'};
+const store=c=>{try{localStorage.setItem('att_lic',JSON.stringify({code:c,t:Date.now()}))}catch(e){}};
+const clear=()=>{try{localStorage.removeItem('att_lic')}catch(e){}};
+window.lkGo=async function(){
+  const raw=nz(q('#lkCode').value);
+  if(raw.length!==12){err('اكتب الكود كاملًا (12 رمزًا)');return}
+  const code=fmt(raw);q('#lkBtn').disabled=true;err('جارٍ التحقق...');
+  try{
+    let r=await withTimeout(verify(code),12000);
+    if(r==='free'){try{await withTimeout(claim(code),12000);r='ok'}catch(e){r='used'}}
+    if(r==='ok'){store(code);err('');unlock()}else err(MSG[r]);
+  }catch(e){err(e.message==='config'?'لم يتم ضبط إعدادات Firebase في الملف':'تعذر الاتصال. تأكد من الإنترنت وحاول مرة أخرى')}
+  q('#lkBtn').disabled=false;
+};
+q('#lkCode').addEventListener('keydown',e=>{if(e.key==='Enter')window.lkGo()});
+(async function start(){
+  let lic=null;try{lic=JSON.parse(localStorage.getItem('att_lic'))}catch(e){}
+  if(!lic||!lic.code)return;
+  err('جارٍ التحقق من التفعيل...');
+  try{
+    const r=await withTimeout(verify(lic.code),10000);
+    if(r==='ok'){store(lic.code);err('');unlock()}
+    else{clear();err(MSG[r]||'يلزم تفعيل جديد')}
+  }catch(e){
+    if(Date.now()-lic.t<GRACE_DAYS*864e5){err('');unlock()}
+    else err('اتصل بالإنترنت للتحقق من التفعيل')
+  }
+})();
+})();
 </script>
 </body>
 </html>
